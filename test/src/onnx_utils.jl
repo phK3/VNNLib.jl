@@ -23,12 +23,12 @@ function load_model(model_path::String)
 end
 
 
-function create_random_inputs(model::OXP.OnnxNet)
+function create_random_inputs(model::OXP.OnnxNet; T=Float64)
     input_data = Dict{String, AbstractArray}()
 
     for (k, v) in model.input_shapes
         # Create random input data with the specified shape
-        input_data[k] = rand(v...)
+        input_data[k] = rand(T, v...)
     end
 
     return input_data   
@@ -40,12 +40,21 @@ function onnx_parser_forward(model::OXP.OnnxNet, input_data::Dict{String, <:Abst
 end
 
 
-function onnx_runtime_forward(model_path, input_data::Dict{String, <:AbstractArray})
+"""
+    `onnx_runtime_forward(model_path, input_data::Dict{String, <:AbstractArray}; T=Float32)`
+
+The type argument `T` specifies the data type for the inputs. Keep in mind that ONNXRuntime expects 
+inputs in Float32 for onnx files with Float32 tensors, and Float64 for onnx files with Float64 tensors.
+
+kwargs:
+- T - data type for the input data
+"""
+function onnx_runtime_forward(model_path, input_data::Dict{String, <:AbstractArray}; T=Float32)
     model = OX.load_inference(model_path)
 
     @assert issubset(model.input_names, keys(input_data)) "Input data keys do not match model input names."
     # ONNXRunTime expects inputs to be Float32 and NCHW order
-    onnx_inputs = Dict(name => Float32.(reversedims(input_data[name])) for name in keys(input_data))
+    onnx_inputs = Dict(name => T.(reversedims(input_data[name])) for name in keys(input_data))
 
     outputs = model(onnx_inputs)
     # convert back to WHCN order
@@ -70,10 +79,22 @@ function compare_outputs(outputs_oxp::Dict{String,<:AbstractArray}, outputs_ox::
 end
 
 
-function compare_model_file(model_path)
+"""
+    `compare_model_file(model_path; T_input=Float64, T_input_onnx=Float32)`
+
+Compare the outputs of a model loaded with OnnxParser.jl and ONNXRuntime.jl for the same input data.
+
+There are two type arguments, because ONNXRuntime expects inputs in Float32 for onnx files with Float32 tensors,
+but we also want to compare against OnnxParser results with Float64.
+
+kwargs:
+- T_input - data type for the input data when using OnnxParser.jl
+- T_input_onnx - data type for the input data when using ONNXRuntime.j
+"""
+function compare_model_file(model_path; T_input=Float64, T_input_onnx=Float32)
     model = load_model(model_path)
-    input_data = create_random_inputs(model)
+    input_data = create_random_inputs(model; T=T_input)
     outputs_oxp = onnx_parser_forward(model, input_data)
-    outputs_ox = onnx_runtime_forward(model_path, input_data)
+    outputs_ox = onnx_runtime_forward(model_path, input_data; T=T_input_onnx)
     compare_outputs(outputs_oxp, outputs_ox)
 end
