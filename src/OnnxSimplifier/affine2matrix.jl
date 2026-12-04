@@ -54,7 +54,7 @@ function affop2mat(op, x; batched=true, linear_special_case=false, verbosity=0)
             eᵢ = (1:n_in) .== i  # i-th unit basis vector
             
             # build the matrix column by column
-            A[:,i] .= op(reshape(eᵢ, s...))
+            A[:,i] .= vec(op(reshape(eᵢ, s...)))
         end
     end
 
