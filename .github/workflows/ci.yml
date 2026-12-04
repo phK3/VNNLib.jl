@@ -20,15 +20,19 @@ jobs:
       matrix:
         julia-version: ['1.10', '1.11', '1.12']
         julia-arch: [x64, x86]
-        os: [ubuntu-latest, windows-latest, macOS-latest]
-        exclude:
-          - os: macOS-latest
-            julia-arch: x86
-          - os: macOS-latest   # ONNXRunTime.jl only includes artifacts for aarch64 for apple
-            julia-arch: x64    # see # ONNXRunTime.jl only includes artifacts for aarch64 for apple
+        os: [ubuntu-latest, windows-latest]
         include:
+          # ONNXRunTime.jl only includes artifacts for aarch64 for apple
+          # see # ONNXRunTime.jl only includes artifacts for aarch64 for apple
           - os: macOS-latest
             julia-arch: aarch64
+            julia-version: '1.10'
+          - os: macOS-latest
+            julia-arch: aarch64
+            julia-version: '1.11'
+          - os: macOS-latest
+            julia-arch: aarch64
+            julia-version: '1.12'
     steps:
       - uses: actions/checkout@v2
       - uses: julia-actions/setup-julia@v1
